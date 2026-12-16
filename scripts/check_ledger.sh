@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Five-phase CI quality gate
 

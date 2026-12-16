@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Generate Payment Ledger Audit Report
 
