@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+#!/usr/bin/env bash
 # Generate Payment Ledger Audit Report
 
 target_dir="${1:-batches}"
@@ -11,6 +12,7 @@ if [[ ! -d "$target_dir" ]]; then
 fi
 
 csv_files=("$target_dir"/*.csv)
+
 if [[ ! -e "${csv_files[0]}" ]]; then
   echo "ERROR: no CSV files found." >&2
   exit 1
@@ -27,7 +29,18 @@ high_value_tx=0
 
 for filepath in "${csv_files[@]}"; do
   while IFS=, read -r tx_id category status amount; do
-    [[ -z "$tx_id" ]] && continue
+    tx_id="${tx_id//$'\r'/}"
+    category="${category//$'\r'/}"
+    status="${status//$'\r'/}"
+    amount="${amount//$'\r'/}"
+
+    tx_id="$(echo "$tx_id" | xargs)"
+    category="$(echo "$category" | xargs)"
+    status="$(echo "$status" | xargs)"
+    amount="$(echo "$amount" | xargs)"
+
+    [[ -z "$tx_id" || "$tx_id" == "TX_ID" ]] && continue
+    [[ -z "$category" ]] && continue
 
     total_tx=$((total_tx + 1))
     cat_tx["$category"]=$(( ${cat_tx["$category"]:-0} + 1 ))
@@ -49,11 +62,12 @@ for filepath in "${csv_files[@]}"; do
 done
 
 echo "# Payment Ledger Audit Report"
-echo "-Maintainer ID: ${maintainer_id}"
-echo "-Total Transactions: ${total_tx}"
-echo "-Approved Volume: \$${approved_volume}"
-echo "-Flagged or Declined: ${total_issues}"
-echo "-High-Value Transactions (>${high_value_limit}): ${high_value_tx}"
+echo ""
+echo "- Maintainer ID: ${maintainer_id}"
+echo "- Total Transactions: ${total_tx}"
+echo "- Approved Volume: \$${approved_volume}"
+echo "- Flagged or Declined: ${total_issues}"
+echo "- High-Value Transactions (>${high_value_limit}): ${high_value_tx}"
 echo ""
 echo "## Breakdown by Category"
 
@@ -66,6 +80,6 @@ for category in "${!cat_tx[@]}"; do
     label="REVIEW"
   fi
 
-  printf -- "-%s: %d transactions (\$%d approved, %d issues) [%s]\n" \
+  printf -- "- %s: %d transactions (\$%d approved, %d issues) [%s]\n" \
     "$category" "${cat_tx[$category]}" "$approved" "$issues" "$label"
 done | sort
